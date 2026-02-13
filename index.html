@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sentiment Analyzer — Clean Light</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      max-width: 650px; margin: 0 auto; padding: 2rem 1.5rem;
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      min-height: 100vh; color: #1e293b;
+    }
+
+    h1 {
+      font-size: 2rem; margin-bottom: 1.5rem; text-align: center;
+      font-weight: 700; letter-spacing: -0.02em;
+      color: #0f172a;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+      border: 1px solid #e2e8f0;
+      color: #1e293b;
+    }
+
+    #status-area {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 1rem; border-radius: 10px;
+      text-align: center; font-size: 0.95rem; color: #475569;
+      font-weight: 500; margin-bottom: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    #review-display {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 1.5rem; border-radius: 10px;
+      min-height: 5rem; font-style: italic; line-height: 1.7;
+      margin-bottom: 1.25rem; color: #334155;
+      font-size: 1.05rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    #result-area {
+      text-align: center; padding: 2rem 1.5rem; border-radius: 12px;
+      margin-bottom: 1.25rem; font-size: 1.2rem; display: none;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #result-area.positive {
+      display: block;
+      background: #f0fdf4; border: 2px solid #86efac;
+      color: #166534;
+    }
+    #result-area.negative {
+      display: block;
+      background: #fef2f2; border: 2px solid #fca5a5;
+      color: #991b1b;
+    }
+    #result-area.neutral {
+      display: block;
+      background: #fefce8; border: 2px solid #fde68a;
+      color: #854d0e;
+    }
+    #result-area.loading {
+      display: block;
+      background: #f1f5f9; border: 2px solid #cbd5e1;
+      color: #475569;
+    }
+
+    .result-icon { font-size: 3rem; margin-bottom: 0.75rem; }
+    .confidence {
+      font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8;
+      font-weight: 500;
+    }
+
+    #action-result {
+      display: none; text-align: center; padding: 1.5rem;
+      border-radius: 12px; margin-bottom: 1.25rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      animation: slideIn 0.3s ease-out 0.15s both;
+    }
+    #action-result.action-coupon {
+      display: block;
+      background: #fef2f2; border: 2px solid #fca5a5; color: #991b1b;
+    }
+    #action-result.action-feedback {
+      display: block;
+      background: #eff6ff; border: 2px solid #93c5fd; color: #1e40af;
+    }
+    #action-result.action-referral {
+      display: block;
+      background: #faf5ff; border: 2px solid #d8b4fe; color: #6b21a8;
+    }
+
+    #error-area {
+      display: none; padding: 1rem;
+      background: #fef2f2; border: 2px solid #fca5a5;
+      color: #991b1b; border-radius: 10px; font-size: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .mode-toggle {
+      display: flex; gap: 0.5rem; justify-content: center;
+      margin-bottom: 1rem;
+    }
+    .mode-toggle label {
+      cursor: pointer; padding: 0.5rem 1.25rem;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px; font-size: 0.9rem;
+      transition: all 0.2s; color: #64748b;
+    }
+    .mode-toggle label:has(input:checked) {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #fff;
+      font-weight: 600;
+    }
+    .mode-toggle input { display: none; }
+
+    #api-settings { display: none; }
+    #api-settings.visible { display: block; }
+
+    .btn {
+      padding: 0.75rem 1.5rem; font-size: 0.95rem; font-weight: 600;
+      border: none; border-radius: 8px; cursor: pointer;
+      transition: all 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      background: #0f172a;
+      color: #fff;
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.3);
+    }
+    #saveKey { margin-top: 0.75rem; }
+    #saveGasUrl { margin-top: 0; }
+
+    .card label {
+      display: block; font-size: 0.85rem; margin-bottom: 0.5rem;
+      font-weight: 600; color: #475569;
+    }
+
+    .card input[type="url"],
+    .card input[type="password"] {
+      width: 100%; padding: 0.75rem; font-size: 0.9rem;
+      border: 2px solid #e2e8f0; border-radius: 8px;
+      background: #f8fafc; transition: all 0.2s;
+      margin-bottom: 0.75rem; color: #1e293b;
+    }
+    .card input[type="url"]:focus,
+    .card input[type="password"]:focus {
+      outline: none; border-color: #0f172a;
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.1);
+    }
+
+    #analyzeBtn {
+      display: block; width: 100%; padding: 1rem; font-size: 1.1rem;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #fff; border: none; border-radius: 12px; cursor: pointer;
+      font-weight: 700; box-shadow: 0 4px 16px rgba(37, 99, 235, 0.25);
+      transition: all 0.3s;
+    }
+    #analyzeBtn:disabled {
+      opacity: 0.5; cursor: not-allowed;
+      transform: none; box-shadow: none;
+    }
+    #analyzeBtn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4);
+    }
+
+    /* Action buttons need dark text for light backgrounds */
+    #action-result button {
+      color: inherit !important;
+      border-color: currentColor !important;
+      background: rgba(0,0,0,0.05) !important;
+    }
+  </style>
+</head>
+<body>
+  <h1>Sentiment Analyzer</h1>
+  <div id="status-area">Initializing...</div>
+
+  <div id="gas-config" class="card">
+    <label for="gasUrl">Google Sheets Logging (optional)</label>
+    <input id="gasUrl" type="url" placeholder="https://script.google.com/.../exec">
+    <button id="saveGasUrl" class="btn">Save GAS URL</button>
+  </div>
+
+  <div class="mode-toggle">
+    <label><input type="radio" name="mode" value="local" checked> Local Model</label>
+    <label><input type="radio" name="mode" value="api"> HuggingFace</label>
+  </div>
+
+  <div id="api-settings" class="card">
+    <label for="apiKey">OpenRouter API Key</label>
+    <input id="apiKey" type="password" placeholder="sk-or-v1-...">
+    <button id="saveKey" class="btn">Save Key</button>
+  </div>
+
+  <div id="review-display"></div>
+  <div id="result-area"></div>
+  <div id="action-result"></div>
+  <div id="error-area"></div>
+  <button id="analyzeBtn" disabled>Analyze Random Review</button>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
